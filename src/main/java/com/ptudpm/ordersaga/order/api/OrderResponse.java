@@ -1,8 +1,10 @@
 package com.ptudpm.ordersaga.order.api;
 
 import com.ptudpm.ordersaga.order.OrderStatus;
+import com.ptudpm.ordersaga.order.OrderSagaStep;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,12 +14,24 @@ public record OrderResponse(
         OrderStatus status,
         BigDecimal totalAmount,
         String failureReason,
-        List<OrderItemResponse> items
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt,
+        List<OrderItemResponse> items,
+        List<OrderSagaEventResponse> sagaTimeline
 ) {
     public record OrderItemResponse(
             String productCode,
             Integer quantity,
             BigDecimal unitPrice
+    ) {
+    }
+
+    public record OrderSagaEventResponse(
+            OrderSagaStep step,
+            String serviceName,
+            OrderStatus orderStatus,
+            String message,
+            OffsetDateTime recordedAt
     ) {
     }
 }

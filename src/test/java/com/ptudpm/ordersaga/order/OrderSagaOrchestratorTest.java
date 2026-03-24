@@ -35,6 +35,9 @@ class OrderSagaOrchestratorTest {
     @Mock
     private OrderLifecycleService orderLifecycleService;
 
+    @Mock
+    private OrderSagaEventService orderSagaEventService;
+
     @InjectMocks
     private OrderSagaOrchestrator orchestrator;
 

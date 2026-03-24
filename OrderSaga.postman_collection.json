@@ -1,0 +1,217 @@
+{
+  "info": {
+    "_postman_id": "b0b3bb23-a67b-4ced-92fd-4e8a00420e1d",
+    "name": "Order Saga Microservice Demo",
+    "description": "Collection demo cho order-service, inventory-service va payment-service.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "orderBaseUrl",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "inventoryBaseUrl",
+      "value": "http://localhost:9001"
+    },
+    {
+      "key": "paymentBaseUrl",
+      "value": "http://localhost:9002"
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Order Service",
+      "item": [
+        {
+          "name": "Create Order - Success",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData && jsonData.orderId) {",
+                  "    pm.collectionVariables.set('orderId', jsonData.orderId);",
+                  "}",
+                  "",
+                  "pm.test('Order completed', function () {",
+                  "    pm.expect(jsonData.status).to.eql('COMPLETED');",
+                  "    pm.expect(jsonData.sagaTimeline).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"CUS-001\",\n  \"items\": [\n    {\n      \"productCode\": \"SKU-IPHONE-15\",\n      \"quantity\": 1,\n      \"unitPrice\": 19990000\n    },\n    {\n      \"productCode\": \"SKU-AIRPODS-PRO\",\n      \"quantity\": 1,\n      \"unitPrice\": 5990000\n    }\n  ],\n  \"payment\": {\n    \"method\": \"CREDIT_CARD\",\n    \"sourceRef\": \"tok_visa_123\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{orderBaseUrl}}/api/orders",
+              "host": [
+                "{{orderBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "Tao order thanh cong va luu orderId vao collection variable."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order - Payment Fail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData && jsonData.orderId) {",
+                  "    pm.collectionVariables.set('orderId', jsonData.orderId);",
+                  "}",
+                  "",
+                  "pm.test('Order failed with compensation', function () {",
+                  "    pm.expect(jsonData.status).to.eql('FAILED');",
+                  "    pm.expect(jsonData.failureReason).to.eql('Payment authorization failed');",
+                  "    pm.expect(jsonData.sagaTimeline).to.be.an('array').that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"CUS-002\",\n  \"items\": [\n    {\n      \"productCode\": \"SKU-IPAD-AIR\",\n      \"quantity\": 1,\n      \"unitPrice\": 16990000\n    }\n  ],\n  \"payment\": {\n    \"method\": \"CREDIT_CARD\",\n    \"sourceRef\": \"FAIL_demo_card\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{orderBaseUrl}}/api/orders",
+              "host": [
+                "{{orderBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            },
+            "description": "Mo phong payment fail de thay compensation flow."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order By Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{orderBaseUrl}}/api/orders/{{orderId}}",
+              "host": [
+                "{{orderBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Lay chi tiet order va xem sagaTimeline."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory Service",
+      "item": [
+        {
+          "name": "Get Inventory Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{inventoryBaseUrl}}/api/inventory/products",
+              "host": [
+                "{{inventoryBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "inventory",
+                "products"
+              ]
+            },
+            "description": "Xem ton kho hien tai truoc va sau compensation."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payment Service",
+      "item": [
+        {
+          "name": "Get Payments By Order Id",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{paymentBaseUrl}}/api/payments/orders/{{orderId}}",
+              "host": [
+                "{{paymentBaseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "description": "Xem lich su authorize/void cua payment cho order vua test."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

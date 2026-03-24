@@ -3,6 +3,9 @@ package com.ptudpm.ordersaga.inventory;
 import com.ptudpm.ordersaga.common.BusinessException;
 import com.ptudpm.ordersaga.order.OrderEntity;
 import com.ptudpm.ordersaga.order.OrderItemEntity;
+import com.ptudpm.ordersaga.order.OrderSagaEventService;
+import com.ptudpm.ordersaga.order.OrderSagaStep;
+import com.ptudpm.ordersaga.order.OrderStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,13 +19,16 @@ public class InventoryService {
 
     private final ProductInventoryRepository productInventoryRepository;
     private final InventoryReservationRepository inventoryReservationRepository;
+    private final OrderSagaEventService orderSagaEventService;
 
     public InventoryService(
             ProductInventoryRepository productInventoryRepository,
-            InventoryReservationRepository inventoryReservationRepository
+            InventoryReservationRepository inventoryReservationRepository,
+            OrderSagaEventService orderSagaEventService
     ) {
         this.productInventoryRepository = productInventoryRepository;
         this.inventoryReservationRepository = inventoryReservationRepository;
+        this.orderSagaEventService = orderSagaEventService;
     }
 
     @Transactional
@@ -52,10 +58,26 @@ public class InventoryService {
             productInventoryRepository.save(inventory);
             inventoryReservationRepository.save(reservation);
         }
+
+        orderSagaEventService.record(
+                order.getId(),
+                OrderSagaStep.INVENTORY_RESERVED,
+                OrderStatus.INVENTORY_RESERVED,
+                "inventory-service",
+                "Inventory reserved successfully"
+        );
     }
 
     @Transactional
     public void release(UUID orderId) {
+        orderSagaEventService.record(
+                orderId,
+                OrderSagaStep.INVENTORY_RELEASE_REQUESTED,
+                OrderStatus.FAILED,
+                "inventory-service",
+                "Compensation started: releasing reserved inventory"
+        );
+
         List<InventoryReservationEntity> reservations = inventoryReservationRepository.findByOrderId(orderId);
         for (InventoryReservationEntity reservation : reservations) {
             ProductInventoryEntity inventory = reservation.getInventory();
@@ -63,5 +85,13 @@ public class InventoryService {
             productInventoryRepository.save(inventory);
         }
         inventoryReservationRepository.deleteAll(reservations);
+
+        orderSagaEventService.record(
+                orderId,
+                OrderSagaStep.INVENTORY_RELEASED,
+                OrderStatus.FAILED,
+                "inventory-service",
+                "Inventory released successfully"
+        );
     }
 }

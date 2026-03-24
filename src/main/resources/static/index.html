@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Saga Demo</title>
+    <style>
+        :root {
+            --bg: #f5f1e8;
+            --panel: rgba(255, 252, 246, 0.9);
+            --ink: #1f1c18;
+            --muted: #5c5448;
+            --accent: #0f766e;
+            --accent-strong: #115e59;
+            --line: rgba(31, 28, 24, 0.12);
+            --shadow: 0 24px 70px rgba(48, 37, 24, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(15, 118, 110, 0.18), transparent 28%),
+                radial-gradient(circle at top right, rgba(180, 83, 9, 0.14), transparent 24%),
+                linear-gradient(135deg, #f8f4eb 0%, #efe6d5 100%);
+            min-height: 100vh;
+        }
+
+        .shell {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 40px 20px 56px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(14px);
+        }
+
+        .hero-main {
+            padding: 32px;
+        }
+
+        .eyebrow {
+            display: inline-block;
+            margin-bottom: 14px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(15, 118, 110, 0.1);
+            color: var(--accent-strong);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2.4rem, 4vw, 4rem);
+            line-height: 0.95;
+            letter-spacing: -0.05em;
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1rem;
+            line-height: 1.65;
+        }
+
+        .hero-side {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .pill-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .pill {
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(17, 94, 89, 0.08);
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .section {
+            padding: 24px;
+        }
+
+        h2 {
+            margin: 0 0 14px;
+            font-size: 1.1rem;
+            letter-spacing: -0.02em;
+        }
+
+        ol, ul {
+            margin: 0;
+            padding-left: 18px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        code, pre {
+            font-family: "Cascadia Code", "Consolas", monospace;
+        }
+
+        pre {
+            margin: 12px 0 0;
+            padding: 14px;
+            border-radius: 16px;
+            background: #171411;
+            color: #f7f2ea;
+            overflow-x: auto;
+            font-size: 0.9rem;
+            line-height: 1.55;
+        }
+
+        .status {
+            display: grid;
+            gap: 10px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: rgba(17, 94, 89, 0.05);
+        }
+
+        .status-row strong {
+            font-size: 0.96rem;
+        }
+
+        .status-row span {
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            padding: 18px 22px;
+            border-radius: 18px;
+            background: rgba(31, 28, 24, 0.04);
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        a {
+            color: var(--accent-strong);
+            text-decoration: none;
+        }
+
+        @media (max-width: 960px) {
+            .hero,
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <section class="hero">
+        <article class="card hero-main">
+            <div class="eyebrow">Saga Pattern Demo</div>
+            <h1>Order Orchestration<br>made visible</h1>
+            <p>
+                This demo shows an orchestration-based saga for order placement. A single orchestrator coordinates
+                inventory reservation, payment authorization, compensation, and the final order outcome.
+            </p>
+        </article>
+        <aside class="card hero-side">
+            <div class="pill-list">
+                <div class="pill">App: <code>localhost:9000</code></div>
+                <div class="pill">PostgreSQL: <code>localhost:5434</code></div>
+                <div class="pill">Style: Orchestration</div>
+            </div>
+            <p>
+                Open Postman with the bundled collection or call the endpoints directly. Each order response now
+                includes a <code>sagaTimeline</code> so the full business flow is visible during the demo.
+            </p>
+        </aside>
+    </section>
+
+    <section class="grid">
+        <article class="card section">
+            <h2>Flow</h2>
+            <ol>
+                <li>Create order with status <code>PENDING</code>.</li>
+                <li>Reserve inventory for all items.</li>
+                <li>Authorize payment for the total amount.</li>
+                <li>Complete the order if every step succeeds.</li>
+                <li>Compensate by voiding payment and releasing inventory if a later step fails.</li>
+            </ol>
+        </article>
+
+        <article class="card section">
+            <h2>Endpoints</h2>
+            <ul>
+                <li><code>POST /api/orders</code> creates an order and starts the saga.</li>
+                <li><code>GET /api/orders/{orderId}</code> fetches the final state plus timeline.</li>
+                <li><code>GET /</code> shows this landing page for the demo.</li>
+            </ul>
+            <pre>POST http://localhost:9000/api/orders
+GET  http://localhost:9000/api/orders/{orderId}</pre>
+        </article>
+
+        <article class="card section">
+            <h2>Demo Scenarios</h2>
+            <div class="status">
+                <div class="status-row">
+                    <strong>Success path</strong>
+                    <span><code>sourceRef = tok_visa_123</code></span>
+                </div>
+                <div class="status-row">
+                    <strong>Compensation path</strong>
+                    <span><code>sourceRef = FAIL_demo_card</code></span>
+                </div>
+            </div>
+            <div class="footer-note">
+                For the failure scenario, the API still creates the order resource but ends with
+                <code>status = FAILED</code> and a compensation trail in <code>sagaTimeline</code>.
+            </div>
+        </article>
+    </section>
+
+    <section class="card section" style="margin-top: 20px;">
+        <h2>Sample Request</h2>
+        <pre>{
+  "customerId": "CUS-001",
+  "items": [
+    {
+      "productCode": "SKU-IPHONE-15",
+      "quantity": 1,
+      "unitPrice": 19990000
+    }
+  ],
+  "payment": {
+    "method": "CREDIT_CARD",
+    "sourceRef": "tok_visa_123"
+  }
+}</pre>
+        <div class="footer-note">
+            Use <a href="/api/orders/00000000-0000-0000-0000-000000000000">/api/orders/{orderId}</a> after creating an
+            order, or import <code>OrderSaga.postman_collection.json</code> for the guided demo flow.
+        </div>
+    </section>
+</div>
+</body>
+</html>

@@ -12,9 +12,11 @@ import java.util.UUID;
 public class OrderLifecycleService {
 
     private final OrderRepository orderRepository;
+    private final OrderSagaEventService orderSagaEventService;
 
-    public OrderLifecycleService(OrderRepository orderRepository) {
+    public OrderLifecycleService(OrderRepository orderRepository, OrderSagaEventService orderSagaEventService) {
         this.orderRepository = orderRepository;
+        this.orderSagaEventService = orderSagaEventService;
     }
 
     @Transactional
@@ -37,7 +39,15 @@ public class OrderLifecycleService {
             order.addItem(item);
         }
 
-        return orderRepository.save(order);
+        OrderEntity savedOrder = orderRepository.save(order);
+        orderSagaEventService.record(
+                savedOrder.getId(),
+                OrderSagaStep.ORDER_CREATED,
+                savedOrder.getStatus(),
+                "order-service",
+                "Order created and saga started"
+        );
+        return savedOrder;
     }
 
     @Transactional
@@ -52,12 +62,28 @@ public class OrderLifecycleService {
 
     @Transactional
     public OrderEntity markCompleted(UUID orderId) {
-        return updateStatus(orderId, OrderStatus.COMPLETED, null);
+        OrderEntity order = updateStatus(orderId, OrderStatus.COMPLETED, null);
+        orderSagaEventService.record(
+                orderId,
+                OrderSagaStep.ORDER_COMPLETED,
+                order.getStatus(),
+                "order-service",
+                "Order completed successfully"
+        );
+        return order;
     }
 
     @Transactional
     public OrderEntity markFailed(UUID orderId, String failureReason) {
-        return updateStatus(orderId, OrderStatus.FAILED, failureReason);
+        OrderEntity order = updateStatus(orderId, OrderStatus.FAILED, failureReason);
+        orderSagaEventService.record(
+                orderId,
+                OrderSagaStep.ORDER_FAILED,
+                order.getStatus(),
+                "order-service",
+                "Order marked as failed: " + failureReason
+        );
+        return order;
     }
 
     private OrderEntity updateStatus(UUID orderId, OrderStatus status, String failureReason) {

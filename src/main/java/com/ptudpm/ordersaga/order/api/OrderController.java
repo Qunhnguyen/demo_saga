@@ -3,6 +3,7 @@ package com.ptudpm.ordersaga.order.api;
 import com.ptudpm.ordersaga.order.OrderApplicationService;
 import com.ptudpm.ordersaga.order.OrderMapper;
 import com.ptudpm.ordersaga.order.OrderQueryService;
+import com.ptudpm.ordersaga.order.OrderSagaEventService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,25 +23,30 @@ public class OrderController {
     private final OrderApplicationService orderApplicationService;
     private final OrderQueryService orderQueryService;
     private final OrderMapper orderMapper;
+    private final OrderSagaEventService orderSagaEventService;
 
     public OrderController(
             OrderApplicationService orderApplicationService,
             OrderQueryService orderQueryService,
-            OrderMapper orderMapper
+            OrderMapper orderMapper,
+            OrderSagaEventService orderSagaEventService
     ) {
         this.orderApplicationService = orderApplicationService;
         this.orderQueryService = orderQueryService;
         this.orderMapper = orderMapper;
+        this.orderSagaEventService = orderSagaEventService;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OrderResponse placeOrder(@Valid @RequestBody CreateOrderRequest request) {
-        return orderMapper.toResponse(orderApplicationService.placeOrder(request));
+        var order = orderApplicationService.placeOrder(request);
+        return orderMapper.toResponse(order, orderSagaEventService.getTimeline(order.getId()));
     }
 
     @GetMapping("/{orderId}")
     public OrderResponse getOrder(@PathVariable UUID orderId) {
-        return orderMapper.toResponse(orderQueryService.getOrder(orderId));
+        var order = orderQueryService.getOrder(orderId);
+        return orderMapper.toResponse(order, orderSagaEventService.getTimeline(orderId));
     }
 }

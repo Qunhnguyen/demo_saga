@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Saga Orchestrator</title>
+    <style>
+        :root {
+            --bg: #f4efe8;
+            --panel: rgba(255, 252, 247, 0.9);
+            --ink: #1b1813;
+            --muted: #5a5348;
+            --accent: #9a3412;
+            --accent-soft: rgba(154, 52, 18, 0.12);
+            --line: rgba(27, 24, 19, 0.1);
+            --shadow: 0 24px 72px rgba(44, 31, 18, 0.14);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(154, 52, 18, 0.16), transparent 32%),
+                radial-gradient(circle at bottom right, rgba(8, 145, 178, 0.16), transparent 24%),
+                linear-gradient(140deg, #f8f3eb, #ede2d0);
+        }
+
+        .shell {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 40px 20px 56px;
+        }
+
+        .hero, .grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .hero {
+            grid-template-columns: 1.2fr 0.8fr;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(16px);
+        }
+
+        .hero-main { padding: 32px; }
+        .hero-side, .section { padding: 24px; }
+
+        .eyebrow {
+            display: inline-block;
+            margin-bottom: 14px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2.5rem, 4vw, 4.2rem);
+            line-height: 0.94;
+            letter-spacing: -0.05em;
+        }
+
+        h2 {
+            margin: 0 0 14px;
+            font-size: 1.08rem;
+            letter-spacing: -0.02em;
+        }
+
+        p, li {
+            color: var(--muted);
+            line-height: 1.68;
+        }
+
+        ul, ol {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        code, pre {
+            font-family: "Cascadia Code", "Consolas", monospace;
+        }
+
+        .pill-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .pill {
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.05);
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        .flow {
+            display: grid;
+            gap: 10px;
+        }
+
+        .flow-step {
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: rgba(15, 23, 42, 0.04);
+        }
+
+        pre {
+            margin: 12px 0 0;
+            padding: 14px;
+            border-radius: 16px;
+            background: #171411;
+            color: #f7f2ea;
+            overflow-x: auto;
+            font-size: 0.9rem;
+            line-height: 1.55;
+        }
+
+        @media (max-width: 960px) {
+            .hero, .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <section class="hero">
+        <article class="card hero-main">
+            <div class="eyebrow">Microservice Saga</div>
+            <h1>Order Service<br>as the orchestrator</h1>
+            <p>
+                This service exposes the public order API and coordinates two downstream microservices:
+                <code>inventory-service</code> and <code>payment-service</code>. Each order response includes a
+                <code>sagaTimeline</code> so the orchestration and compensation path is visible during the demo.
+            </p>
+        </article>
+        <aside class="card hero-side">
+            <div class="pill-list">
+                <div class="pill">Order API: <code>9000</code></div>
+                <div class="pill">Inventory API: <code>9001</code></div>
+                <div class="pill">Payment API: <code>9002</code></div>
+                <div class="pill">DBs: <code>5434/5435/5436</code></div>
+            </div>
+            <p>
+                Demo flow: create order, reserve stock, authorize payment, then complete. If payment fails,
+                the orchestrator compensates by releasing the inventory reservation.
+            </p>
+        </aside>
+    </section>
+
+    <section class="grid">
+        <article class="card section">
+            <h2>Orchestration Flow</h2>
+            <div class="flow">
+                <div class="flow-step">1. <code>POST /api/orders</code> creates a pending order.</div>
+                <div class="flow-step">2. Order service calls <code>inventory-service</code> to reserve stock.</div>
+                <div class="flow-step">3. It then calls <code>payment-service</code> to authorize payment.</div>
+                <div class="flow-step">4. On success, order becomes <code>COMPLETED</code>.</div>
+                <div class="flow-step">5. On failure, compensation runs and order becomes <code>FAILED</code>.</div>
+            </div>
+        </article>
+
+        <article class="card section">
+            <h2>Public Endpoints</h2>
+            <ul>
+                <li><code>POST /api/orders</code> creates an order and runs the saga.</li>
+                <li><code>GET /api/orders/{orderId}</code> returns final state plus saga timeline.</li>
+                <li><code>GET /</code> shows this presentation page.</li>
+            </ul>
+            <pre>POST http://localhost:9000/api/orders
+GET  http://localhost:9000/api/orders/{orderId}</pre>
+        </article>
+
+        <article class="card section">
+            <h2>Demo Cases</h2>
+            <ul>
+                <li>Success: use <code>sourceRef = tok_visa_123</code>.</li>
+                <li>Compensation: use <code>sourceRef = FAIL_demo_card</code>.</li>
+                <li>Explain the returned <code>sagaTimeline</code> after each request.</li>
+            </ul>
+            <pre>{
+  "status": "FAILED",
+  "sagaTimeline": [
+    "ORDER_CREATED",
+    "INVENTORY_RESERVED",
+    "PAYMENT_AUTHORIZATION_FAILED",
+    "INVENTORY_RELEASED",
+    "ORDER_FAILED"
+  ]
+}</pre>
+        </article>
+    </section>
+</div>
+</body>
+</html>

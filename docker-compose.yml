@@ -1,15 +1,41 @@
 services:
-  postgres:
+  order-postgres:
     image: postgres:16
-    container_name: order-saga-postgres
+    container_name: order-saga-order-postgres
     environment:
-      POSTGRES_DB: order_saga
+      POSTGRES_DB: order_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: 2604
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - order_postgres_data:/var/lib/postgresql/data
+
+  inventory-postgres:
+    image: postgres:16
+    container_name: order-saga-inventory-postgres
+    environment:
+      POSTGRES_DB: inventory_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 2604
+    ports:
+      - "5435:5432"
+    volumes:
+      - inventory_postgres_data:/var/lib/postgresql/data
+
+  payment-postgres:
+    image: postgres:16
+    container_name: order-saga-payment-postgres
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 2604
+    ports:
+      - "5436:5432"
+    volumes:
+      - payment_postgres_data:/var/lib/postgresql/data
 
 volumes:
-  postgres_data:
+  order_postgres_data:
+  inventory_postgres_data:
+  payment_postgres_data:

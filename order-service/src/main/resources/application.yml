@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5434/order_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:2604}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: ${SERVER_PORT:9000}
+
+services:
+  inventory:
+    base-url: ${INVENTORY_SERVICE_URL:http://localhost:9001}
+  payment:
+    base-url: ${PAYMENT_SERVICE_URL:http://localhost:9002}
